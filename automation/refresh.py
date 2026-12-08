@@ -4,6 +4,7 @@ import argparse
 import csv
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -169,7 +170,14 @@ def export(page, report, target):
 
 
 def git(*args, cwd=ROOT):
-    return subprocess.check_output(["git", *args], cwd=cwd, text=True).strip()
+    command = ["git"]
+    gh = shutil.which("gh")
+    if gh and subprocess.run(
+        [gh, "auth", "status", "--hostname", "github.com"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    ).returncode == 0:
+        command += ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential"]
+    return subprocess.check_output([*command, *args], cwd=cwd, text=True).strip()
 
 
 def publish(stage, checkout, items):
