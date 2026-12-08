@@ -27,6 +27,6 @@ Schedule the publish command daily with the computer’s task scheduler. Use abs
 
 ## Mac daily setup
 
-In Finder, open the cloned repository’s `automation` folder and double-click **Set Up Daily Refresh.command**. You need Python and working local Git access already. The installer sets up Chromium, opens the two-report test, and asks you to choose a daily time after the test succeeds.
+In Finder, open the cloned repository’s `automation` folder and double-click **Set Up Daily Refresh.command**. You need Python and working local Git access already. The installer sets up Chromium, opens the two-report test, and asks you to confirm the daily time after the test succeeds. The default is 8:00 a.m. in the Mac’s local time.
 
-The Mac’s scheduled job opens a dedicated browser every day. If Synergy prompts for the emailed code, enter it in that browser. The runner waits for the leaderboard for up to 15 minutes, then exports and publishes automatically as soon as sign-in completes. It does not access your inbox. A failed run keeps the previous GitHub snapshot. The Mac must have a logged-in desktop session to show the sign-in window. Logs are in `~/Library/Logs/Synergy Data Feed/refresh.log`.
+The Mac’s scheduled job posts a start notification and opens a dedicated browser every day. If Synergy prompts for the emailed code, enter it in that browser. The runner waits for the leaderboard for up to 15 minutes, then exports and publishes automatically as soon as sign-in completes. It does not access your inbox. A failed run keeps the previous GitHub snapshot. The Mac must have a logged-in desktop session to show the sign-in window. Logs are in `~/Library/Logs/Synergy Data Feed/refresh.log`.
