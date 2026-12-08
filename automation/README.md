@@ -1,0 +1,26 @@
+# Synergy refresh runner
+
+Run this from a local checkout of the private feed repository. The runner uses a dedicated Chromium profile and Synergy’s CSV buttons. It stages and validates the 93 exports before publishing a single commit to main. An export failure leaves the previous GitHub snapshot available.
+
+## First run
+
+Use Python 3.10 or later and a local Git setup that can clone and push to this repository over HTTPS.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install playwright
+.venv/bin/python -m playwright install chromium
+.venv/bin/python automation/refresh.py --login
+.venv/bin/python automation/refresh.py --smoke
+.venv/bin/python automation/refresh.py
+```
+
+Enter credentials only in the browser window opened by the login command. The dedicated profile defaults to `~/.synergy-feed-browser`. It contains Synergy session data and belongs on the local computer.
+
+The smoke test checks one standard and one tracking report. The command without a mode downloads and validates the complete batch in a temporary directory. Both leave GitHub untouched. Once the full dry run succeeds, run this command manually to verify publishing before scheduling it.
+
+```sh
+.venv/bin/python automation/refresh.py --publish
+```
+
+Schedule the publish command daily with the computer’s task scheduler. Use absolute paths to the checkout and virtual environment Python. Run it as the same account that completed Synergy sign-in and configured Git authentication. If Synergy requires sign-in again, rerun the login command locally. The feed currently targets the 2026–27 NCAA Division I men’s season excluding exhibitions, with totals and a zero minimum.
