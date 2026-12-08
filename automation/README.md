@@ -24,3 +24,9 @@ The smoke test checks one standard and one tracking report. The command without 
 ```
 
 Schedule the publish command daily with the computer’s task scheduler. Use absolute paths to the checkout and virtual environment Python. Run it as the same account that completed Synergy sign-in and configured Git authentication. If Synergy requires sign-in again, rerun the login command locally. The feed currently targets the 2026–27 NCAA Division I men’s season excluding exhibitions, with totals and a zero minimum.
+
+## Mac daily setup
+
+In Finder, open the cloned repository’s `automation` folder and double-click **Set Up Daily Refresh.command**. You need Python and working local Git access already. The installer sets up Chromium, opens the two-report test, and asks you to choose a daily time after the test succeeds.
+
+The Mac’s scheduled job opens a dedicated browser every day. If Synergy prompts for the emailed code, enter it in that browser. The runner waits for the leaderboard for up to 15 minutes, then exports and publishes automatically as soon as sign-in completes. It does not access your inbox. A failed run keeps the previous GitHub snapshot. The Mac must have a logged-in desktop session to show the sign-in window. Logs are in `~/Library/Logs/Synergy Data Feed/refresh.log`.

@@ -195,6 +195,7 @@ def main():
     modes.add_argument("--login", action="store_true")
     modes.add_argument("--smoke", action="store_true", help="Check one standard and one tracking export")
     modes.add_argument("--publish", action="store_true", help="Publish the complete validated batch to GitHub")
+    parser.add_argument("--interactive", action="store_true", help="Open Synergy and wait for your sign-in code")
     modes.add_argument("--check-manifest", action="store_true")
     parser.add_argument("--profile", type=Path, default=Path.home() / ".synergy-feed-browser")
     args = parser.parse_args()
@@ -212,7 +213,7 @@ def main():
         stage = Path(temp) / "exports"
         with sync_playwright() as playwright:
             context = playwright.chromium.launch_persistent_context(
-                str(args.profile.expanduser()), headless=not args.login, accept_downloads=True,
+                str(args.profile.expanduser()), headless=not (args.login or args.interactive), accept_downloads=True,
             )
             try:
                 page = context.pages[0] if context.pages else context.new_page()
@@ -222,6 +223,10 @@ def main():
                     if urlparse(page.url).hostname != "apps.synergysports.com":
                         raise RuntimeError("Synergy sign-in did not return to the report.")
                     return
+                if args.interactive:
+                    page.goto(report_url(0, "10", None)[0], wait_until="domcontentloaded")
+                    print("Waiting for Synergy. If prompted, complete sign-in in the browser.", flush=True)
+                    page.get_by_role("button", name="CSV", exact=True).wait_for(timeout=900_000)
                 selected = [items[0], next(item for item in items if item[3] is not None)] if args.smoke else items
                 for item in selected:
                     export(page, item, stage / item[0])
