@@ -104,6 +104,21 @@ def reports():
             yield Path(folder, name + ".csv"), kind, prefix + situation, tab
 
 
+SHOT_CREATION = Path("Player Offense/Shot Creation")
+
+
+def shot_creation_reports():
+    situations = {
+        "Assisted": "ShotCreatedFromPotentialAssists",
+        "Unassisted": "ShotCreatedFromUnassisted",
+        "Off the Dribble": "ShotCreatedOffOfDribble",
+        "Off of Movement": "ShotCreatedOffOfMovement",
+        "Stationary": "ShotCreatedOffOfStationary",
+    }
+    for name, situation in situations.items():
+        yield SHOT_CREATION / (name + ".csv"), 0, situation, 6
+
+
 def report_url(kind, situation, tab):
     params = dict(FILTERS, reportType=str(kind), situation=situation)
     if tab is None:
@@ -121,7 +136,7 @@ def read_csv(path):
         if stream.readline().strip() != "sep=,":
             stream.seek(0)
         reader = csv.reader(stream)
-        header = next(reader)
+        header = next(reader, [])
         rows = list(reader)
     if not rows or any(len(row) != len(header) for row in rows):
         raise ValueError(f"Malformed or empty CSV: {path}")
@@ -155,10 +170,16 @@ def export(page, report, target):
     target.parent.mkdir(parents=True, exist_ok=True)
     event.value.save_as(target)
     header, rows = read_csv(target)
-    reference, _ = read_csv(ROOT / relative)
-    if header != reference:
-        raise RuntimeError(f"{relative}: CSV columns differ from the reference feed")
-    count_name = "Poss" if tab is None else next(h for h in header if h.startswith("Total "))
+    if relative.parent == SHOT_CREATION:
+        required = {"Rank", "Player", "Team", "Total Shots", "FG Att"}
+        if not required.issubset(header) or len(header) != len(set(header)):
+            raise RuntimeError(f"{relative}: expected a player shot leaderboard CSV")
+        count_name = "Total Shots"
+    else:
+        reference, _ = read_csv(ROOT / relative)
+        if header != reference:
+            raise RuntimeError(f"{relative}: CSV columns differ from the reference feed")
+        count_name = "Poss" if tab is None else next(h for h in header if h.startswith("Total "))
     index = header.index(count_name)
     if not any(row[index] for row in rows) or any(
         row[index] and not re.fullmatch(r"\d+", row[index]) for row in rows
@@ -184,6 +205,7 @@ def publish(stage, checkout, items):
     git("clone", "--quiet", "--branch", "main", REPO, str(checkout))
     for relative, *_ in items:
         destination = checkout / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes((stage / relative).read_bytes())
     git("add", "--", *FOLDERS, cwd=checkout)
     if not git("diff", "--cached", "--name-only", cwd=checkout):
@@ -208,17 +230,21 @@ def main():
     parser.add_argument("--profile", type=Path, default=Path.home() / ".synergy-feed-browser")
     args = parser.parse_args()
     items = list(reports())
+    shot_items = list(shot_creation_reports())
     actual = {file.relative_to(ROOT) for folder in FOLDERS for file in (ROOT / folder).rglob("*.csv")}
-    if len(items) != 93 or {item[0] for item in items} != actual:
-        raise RuntimeError("The manifest and the repository's 93 CSV paths do not match")
+    base_paths = {item[0] for item in items}
+    shot_paths = {item[0] for item in shot_items}
+    if len(items) != 93 or len(base_paths) != 93 or not base_paths <= actual <= base_paths | shot_paths:
+        raise RuntimeError("The manifest does not match the repository's CSV paths")
     if args.check_manifest:
-        print("Manifest matches all 93 CSV paths.")
+        print("Verified 93 existing CSV paths and five Shot Creation reports.")
         return
 
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import Error, sync_playwright
 
     with tempfile.TemporaryDirectory(prefix="synergy-feed-") as temp:
         stage = Path(temp) / "exports"
+        shot_failure = None
         with sync_playwright() as playwright:
             context = playwright.chromium.launch_persistent_context(
                 str(args.profile.expanduser()), headless=not (args.login or args.interactive), accept_downloads=True,
@@ -238,12 +264,24 @@ def main():
                 selected = [items[0], next(item for item in items if item[3] is not None)] if args.smoke else items
                 for item in selected:
                     export(page, item, stage / item[0])
+                if not args.smoke:
+                    for item in shot_items:
+                        try:
+                            export(page, item, stage / item[0])
+                        except (Error, OSError, RuntimeError, ValueError, csv.Error) as exc:
+                            shot_failure = f"{item[0]}: {exc}"
+                            break
+                    if shot_failure is None:
+                        selected = selected + shot_items
             finally:
                 context.close()
         if args.publish:
-            publish(stage, Path(temp) / "checkout", items)
+            publish(stage, Path(temp) / "checkout", selected)
         else:
             print(f"Validated {len(selected)} exports. GitHub was not changed.")
+        if shot_failure:
+            status = "The original feed was published. " if args.publish else ""
+            raise SystemExit(f"{status}Shot Creation was not refreshed: {shot_failure}")
 
 
 if __name__ == "__main__":

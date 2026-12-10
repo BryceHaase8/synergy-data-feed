@@ -32,3 +32,11 @@ In Finder, open the cloned repository’s `automation` folder and double-click *
 The Mac’s scheduled job posts a start notification and opens a dedicated browser every day. If Synergy prompts for the emailed code, enter it in that browser. The runner waits for the leaderboard for up to 15 minutes, then exports and publishes automatically as soon as sign-in completes. It does not access your inbox. A failed run keeps the previous GitHub snapshot. The Mac must have a logged-in desktop session to show the sign-in window. Logs are in `~/Library/Logs/Synergy Data Feed/refresh.log`.
 
 If the scheduled run was missed, first check for an open Synergy window after waking the Mac. If none appears, double-click **Refresh Synergy Now.command** in Finder. It starts the installed LaunchAgent on demand, using the same browser profile, GitHub credentials, and log as the scheduled run.
+
+## Shot Creation
+
+The daily run also exports Assisted, Unassisted, Off the Dribble, Off of Movement,
+and Stationary to `Player Offense/Shot Creation/`. The five files publish
+together when all validate. If a Shot Creation export fails, the original 93
+reports still publish and the run logs which Shot Creation report needs attention.
+Any previously published Shot Creation files stay available.
